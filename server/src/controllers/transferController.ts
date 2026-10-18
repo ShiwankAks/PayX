@@ -45,44 +45,30 @@ export const transferBalance = async (req: Request, res: Response) => {
     }
 
     const transfer = await prisma.$transaction(async (txn) => {
-      const sender = await txn.balance.findUnique({
+      const debit = await txn.balance.updateMany({
         where: {
           userId: userId,
+          amount:{gte:value}
         },
+        data:{
+          amount:{decrement:value}
+        }
       });
-      if (!sender) {
-        throw new Error("Please Login");
+
+      if(debit.count !==1){
+        throw new Error("Insufficient balance");
       }
-      const senderBalance = sender.amount;
-
-      const receiver = await txn.balance.findUnique({
-        where: {
-          userId: receiverId,
-        },
-      });
-      if (!receiver) {
-        throw new Error("Receiver not found");
-      }
-
-      if (value > senderBalance) throw new Error("insufficient balance");
-
-      await txn.balance.update({
-        where: {
-          userId: userId,
-        },
-        data: {
-          amount: senderBalance - value,
-        },
-      });
-
+      
       await txn.balance.update({
         where: {
           userId: receiverId,
         },
-        data: {
-          amount: receiver.amount + value,
-        },
+        data:{
+          amount:{increment: value}
+        }
       });
+
+
 
       const newTransfer = await txn.transfer.create({
         data: {
