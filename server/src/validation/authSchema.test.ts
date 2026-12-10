@@ -91,7 +91,7 @@ describe("authSchema",()=>{
 
         it("rejects missing password",()=>{
             const input = {
-                email:"Higmailcom",
+                email:"Hi@gmailcom",
             }
             const result = loginSchema.safeParse(input)
             expect(result.success).toBe(false)
